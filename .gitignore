@@ -9,3 +9,5 @@ venv/
 .DS_Store
 # 本地生成的榜单产物
 leaderboard-out/
+# 抓取到的原文与语料（含版权正文，不提交）
+data/
