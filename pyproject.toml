@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-manju-scout"
+version = "0.1.0"
+description = "小说漫剧（AI 漫剧/短剧）爆款潜力评价器：可解释规则特征 + 可选 LLM 评委，批量生成榜单"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "quantz8a" }]
+keywords = ["novel", "manju", "short-drama", "comic-drama", "evaluator", "chinese", "网文", "漫剧", "短剧"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/quantz8a/novel-manju-scout"
+Issues = "https://github.com/quantz8a/novel-manju-scout/issues"
+
+[project.scripts]
+manju-scout = "novel_manju_scout.cli:main"
+
+[tool.setuptools]
+packages = ["novel_manju_scout"]
