@@ -158,6 +158,25 @@ def render_leaderboard_md(
         )
     lines.append("")
     lines.append("档位：S（≥82 爆款相突出）· A（≥72 强改编潜力）· B（≥60 可做需改）· C（≥48 改编难度大）· D（<48 不建议优先）")
+    followups = [r for r in ordered if isinstance(r.get("followup"), dict)]
+    if followups:
+        followups.sort(key=lambda r: (int(r["followup"].get("priority", 99)), -float(r["final_score"])))
+        lines.append("")
+        lines.append("## 后续章节复核")
+        for r in followups:
+            fu = r["followup"]
+            lines.append("")
+            lines.append("### 立项第 %s 顺位 · %s（%s）" % (fu.get("priority", "—"), r["title"], r.get("platform", "")))
+            if fu.get("scope"):
+                lines.append("- 复核范围：" + str(fu["scope"]))
+            if fu.get("verdict"):
+                lines.append("- 结论：" + str(fu["verdict"]))
+            if fu.get("slop"):
+                lines.append("- 注水判断：" + str(fu["slop"]))
+            if fu.get("cliffhanger"):
+                lines.append("- 悬念回收：" + str(fu["cliffhanger"]))
+            if fu.get("priority_note"):
+                lines.append("- 立项排序：" + str(fu["priority_note"]))
     notes = [r for r in ordered if r.get("llm") and (r["llm"].get("highlights") or r["llm"].get("risks"))]
     if notes:
         lines.append("")
@@ -215,7 +234,7 @@ def render_leaderboard_html(
         rows.append(
             "<tr>"
             "<td class='rank'>%d</td>"
-            "<td class='title-cell'><div class='work-title'>%s</div><div class='work-meta'>%d 字 · %d 章</div></td>"
+            "<td class='title-cell'><div class='work-title'>%s</div><div class='work-meta'>%d 字 · %d 章%s</div></td>"
             "<td class='score-cell'><strong>%.1f</strong></td>"
             "<td><span class='badge' style='background:%s'>%s</span></td>"
             "<td>%.1f</td><td>%s</td>"
@@ -226,6 +245,7 @@ def render_leaderboard_html(
                 esc(str(r["title"])),
                 int(r["chars"]),
                 int(r["chapter_count"]),
+                " · 后续已复核" if isinstance(r.get("followup"), dict) else "",
                 float(r["final_score"]),
                 color,
                 esc(str(r["tier"])),
@@ -288,6 +308,46 @@ def render_leaderboard_html(
         if cards
         else ""
     )
+    followups = [r for r in ordered if isinstance(r.get("followup"), dict)]
+    followup_html = ""
+    if followups:
+        followups.sort(key=lambda r: (int(r["followup"].get("priority", 99)), -float(r["final_score"])))
+        fcards: List[str] = []
+        for r in followups:
+            fu = r["followup"]
+            color = TIER_COLORS.get(str(r["tier"]), "#6b7280")
+            blocks: List[str] = []
+            if fu.get("verdict"):
+                blocks.append("<div class='card-block'><h4>结论</h4><p><strong>%s</strong></p></div>" % esc(str(fu["verdict"])))
+            if fu.get("slop"):
+                blocks.append("<div class='card-block'><h4>注水判断</h4><p>%s</p></div>" % esc(str(fu["slop"])))
+            if fu.get("cliffhanger"):
+                blocks.append("<div class='card-block'><h4>悬念回收</h4><p>%s</p></div>" % esc(str(fu["cliffhanger"])))
+            if fu.get("priority_note"):
+                blocks.append("<div class='card-block'><h4>立项排序</h4><p>%s</p></div>" % esc(str(fu["priority_note"])))
+            fcards.append(
+                "<article class='card'>"
+                "<div class='card-head'><h3>#%s · %s</h3>"
+                "<span class='badge' style='background:%s'>%s · %s</span></div>"
+                "<div class='card-score'>%s%s</div>%s</article>"
+                % (
+                    esc(str(fu.get("priority", "—"))),
+                    esc(str(r["title"])),
+                    color,
+                    esc(str(r["tier"])),
+                    esc(str(r["tier_label"])),
+                    esc(str(r.get("platform", ""))),
+                    (" · " + esc(str(fu["scope"]))) if fu.get("scope") else "",
+                    "".join(blocks),
+                )
+            )
+        followup_html = (
+            "<section id='followup'><h2>后续章节复核短评（第 5 章起）</h2>"
+            "<p style='color:#64748b;font-size:13px;margin:0 0 14px'>"
+            "对三本买入候选续抓公开后续章节，复核注水程度与悬念回收，按立项优先级从高到低排列。"
+            "书旗《全球死考》第 12 章起为 VIP 付费章节，仅复核免费的第 5–11 章。"
+            "</p><div class='cards'>%s</div></section>" % "".join(fcards)
+        )
     template = (
         "<!doctype html>\n<html lang='zh-CN'>\n<head>\n<meta charset='utf-8'>\n"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>\n"
@@ -313,7 +373,7 @@ def render_leaderboard_html(
         ".card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;box-shadow:0 6px 24px rgba(15,23,42,.04)}\n"
         ".card-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.card-head h3{margin:0;font-size:17px}\n"
         ".card-score{color:var(--muted);font-size:13px;margin:2px 0 8px}\n"
-        ".card-block h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}.card-block ul{margin:0;padding-left:18px;font-size:14px}\n"
+        ".card-block h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}.card-block ul{margin:0;padding-left:18px;font-size:14px}.card-block p{margin:0;font-size:14px}\n"
         "footer{max-width:1180px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:12px}\n"
         "</style>\n</head>\n<body>\n"
         "<header class='hero'><div class='hero-inner'>"
@@ -324,6 +384,7 @@ def render_leaderboard_html(
         "<main>\n"
         "<div class='table-wrap'><table><thead><tr><th>排名</th><th>作品</th><th>综合</th><th>档位</th><th>规则分</th><th>LLM分</th>@@DIMS_HEAD@@</tr></thead><tbody>@@ROWS@@</tbody></table></div>\n"
         "<p style='color:#64748b;font-size:12px;margin-top:10px'>规则维度（依次）：@@DIMS@@。悬停可看全称。</p>\n"
+        "@@FOLLOWUP@@\n"
         "@@CARDS@@\n"
         "</main>\n"
         "<footer>档位：S ≥82 爆款相突出 ｜ A ≥72 强改编潜力 ｜ B ≥60 可做需改 ｜ C ≥48 改编难度大 ｜ D &lt;48 不建议优先。生成工具：novel-manju-scout。</footer>\n"
@@ -336,6 +397,7 @@ def render_leaderboard_html(
         "@@DIMS_HEAD@@": dims_header,
         "@@ROWS@@": "".join(rows),
         "@@DIMS@@": esc("、".join(DIMENSION_LABELS[k] for k in RULE_WEIGHTS)),
+        "@@FOLLOWUP@@": followup_html,
         "@@CARDS@@": cards_html,
     }
     for token, value in replacements.items():
