@@ -158,7 +158,7 @@ LLM 评委在此之外增加「漫剧改编适配」维度，并给出看点 / �
 python3 -m unittest discover -s tests -t . -v
 ```
 
-测试完全离线：LLM 调用通过本地 mock OpenAI 服务覆盖成功、重试、HTTP 错误、自动发现模型等路径。欢迎提交新的 Hooks 与词典词条，见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+测试完全离线：LLM 调用通过本地 mock OpenAI 服务覆盖成功、重试、HTTP 错误、自动发现模型等路径。欢迎提交新的词典词条与改进建议，见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## 许可
 

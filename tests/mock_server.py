@@ -51,7 +51,6 @@ class _Handler(BaseHTTPRequestHandler):
         idx = min(srv.call_count, max(0, len(srv.responses) - 1))
         content = srv.responses[idx] if srv.responses else "{}"
         srv.call_count += 1
-        self.server.call_count = srv.call_count
         message = {"role": "assistant", "content": content}
         if srv.reasoning:
             message["reasoning_content"] = srv.reasoning
@@ -104,14 +103,15 @@ class MockLLMServer:
         httpd.requests = self.requests  # type: ignore[attr-defined]
         httpd.call_count = 0  # type: ignore[attr-defined]
         self._httpd = httpd
-        self._call_httpd = httpd
         self._thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         self._thread.start()
         return self
 
     @property
     def call_count_now(self) -> int:
-        return int(getattr(self._call_httpd, "call_count", self.call_count))
+        if self._httpd is None:
+            return self.call_count
+        return int(getattr(self._httpd, "call_count", 0))
 
     def __exit__(self, exc_type, exc, tb) -> None:
         if self._httpd is not None:
